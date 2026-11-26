@@ -1,4 +1,3 @@
-
 import {
   Controller,
   Get,
@@ -8,13 +7,14 @@ import {
   Param,
   Delete,
   ParseIntPipe,
-} from '@nestjs/common';
+  Query,
+} from "@nestjs/common";
 
-import { ClientesService } from './clientes.service';
-import { CreateClienteDto } from './dto/create-cliente.dto';
-import { UpdateClienteDto } from './dto/update-cliente.dto';
+import { ClientesService } from "./clientes.service";
+import { CreateClienteDto } from "./dto/create-cliente.dto";
+import { UpdateClienteDto } from "./dto/update-cliente.dto";
 
-@Controller('clientes')
+@Controller("clientes")
 export class ClientesController {
   constructor(private readonly clientesService: ClientesService) {}
 
@@ -24,6 +24,18 @@ export class ClientesController {
     return this.clientesService.create(createClienteDto);
   }
 
+  // Listar los ultimos 3 clientes de cada origen
+  @Get("recientes")
+  findRecent() {
+    return this.clientesService.findRecent();
+  }
+
+  // Buscar clientes en todos los registros
+  @Get("buscar")
+  search(@Query("termino") termino: string) {
+    return this.clientesService.search(termino);
+  }
+
   // Listar todos los clientes
   @Get()
   findAll() {
@@ -31,23 +43,23 @@ export class ClientesController {
   }
 
   // Buscar un cliente por ID
-  @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  @Get(":id")
+  findOne(@Param("id", ParseIntPipe) id: number) {
     return this.clientesService.findOne(id);
   }
 
   // Actualizar un cliente
-  @Patch(':id')
+  @Patch(":id")
   update(
-    @Param('id', ParseIntPipe) id: number,
+    @Param("id", ParseIntPipe) id: number,
     @Body() updateClienteDto: UpdateClienteDto,
   ) {
     return this.clientesService.update(id, updateClienteDto);
   }
 
   // Eliminar un cliente
-  @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
+  @Delete(":id")
+  remove(@Param("id", ParseIntPipe) id: number) {
     return this.clientesService.remove(id);
   }
 }

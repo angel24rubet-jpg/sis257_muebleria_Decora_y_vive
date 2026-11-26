@@ -3,6 +3,8 @@ import { ref, onMounted, computed } from "vue";
 
 import {
   listarClientes,
+  listarClientesRecientes,
+  buscarClientesPorTermino,
   registrarCliente,
   buscarCliente,
   modificarCliente,
@@ -14,6 +16,7 @@ const cargando = ref(false);
 const mensaje = ref("");
 const error = ref("");
 const busqueda = ref("");
+const verTodos = ref(false);
 
 const mostrarFormulario = ref(false);
 const modoEdicion = ref(false);
@@ -28,23 +31,7 @@ const nuevoCliente = ref({
   direccion: "",
 });
 
-const clientesFiltrados = computed(() => {
-  const termino = busqueda.value.toLowerCase().trim();
-
-  return clientes.value.filter((cliente) =>
-    [
-      cliente.nombres,
-      cliente.apellidos,
-      cliente.ci,
-      cliente.telefono,
-      cliente.correo,
-    ].some((dato) =>
-      String(dato ?? "")
-        .toLowerCase()
-        .includes(termino),
-    ),
-  );
-});
+const clientesFiltrados = computed(() => clientes.value);
 
 const limpiarFormulario = () => {
   nuevoCliente.value = {
@@ -76,13 +63,46 @@ const cargarClientes = async () => {
     cargando.value = true;
     error.value = "";
 
-    clientes.value = await listarClientes();
+    if (verTodos.value) {
+      clientes.value = await listarClientes();
+    } else {
+      clientes.value = await listarClientesRecientes();
+    }
   } catch (err) {
     console.error("Error al cargar clientes:", err);
     error.value = "No se pudieron cargar los clientes.";
   } finally {
     cargando.value = false;
   }
+};
+
+// Buscar en todos los clientes, no solo en los recientes
+const buscarEnTodos = async () => {
+  const termino = busqueda.value.trim();
+
+  if (!termino) {
+    await cargarClientes();
+    return;
+  }
+
+  try {
+    cargando.value = true;
+    error.value = "";
+
+    clientes.value = await buscarClientesPorTermino(termino);
+  } catch (err) {
+    console.error("Error al buscar clientes:", err);
+    error.value = "No se pudieron buscar los clientes.";
+  } finally {
+    cargando.value = false;
+  }
+};
+
+// Alternar entre el listado completo y los clientes recientes
+const alternarListado = async () => {
+  verTodos.value = !verTodos.value;
+  busqueda.value = "";
+  await cargarClientes();
 };
 
 const registrar = async () => {
@@ -94,6 +114,8 @@ const registrar = async () => {
     mensaje.value = "Cliente registrado correctamente.";
 
     cancelarFormulario();
+    verTodos.value = false;
+    busqueda.value = "";
     await cargarClientes();
   } catch (err: any) {
     console.error("Error al registrar cliente:", err);
@@ -151,6 +173,8 @@ const modificar = async () => {
     mensaje.value = "Cliente modificado correctamente.";
 
     cancelarFormulario();
+    verTodos.value = false;
+    busqueda.value = "";
     await cargarClientes();
   } catch (err: any) {
     console.error("Error al modificar cliente:", err);
@@ -344,16 +368,32 @@ onMounted(() => {
       >
         <div>
           <h2 class="listado-titulo">Clientes registrados</h2>
-          <p class="texto-ayuda mb-0">Total: {{ clientes.length }} clientes</p>
+          <p class="texto-ayuda mb-0">
+            {{
+              busqueda.trim()
+                ? "Resultados: " + clientes.length
+                : verTodos
+                  ? "Todos los clientes: " + clientes.length
+                  : "Últimos clientes: " + clientes.length
+            }}
+          </p>
         </div>
 
-        <div class="buscador-clientes">
-          <i class="pi pi-search"></i>
-          <input
-            v-model="busqueda"
-            type="text"
-            placeholder="Buscar por nombre, CI o correo..."
-          />
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <div class="buscador-clientes">
+            <i class="pi pi-search"></i>
+            <input
+              v-model="busqueda"
+              type="text"
+              placeholder="Buscar por nombre, CI o teléfono..."
+              @input="buscarEnTodos"
+            />
+          </div>
+
+          <button type="button" class="btn btn-nuevo" @click="alternarListado">
+            <i :class="verTodos ? 'pi pi-clock me-2' : 'pi pi-users me-2'"></i>
+            {{ verTodos ? "Ver recientes" : "Ver todos los clientes" }}
+          </button>
         </div>
       </div>
 
