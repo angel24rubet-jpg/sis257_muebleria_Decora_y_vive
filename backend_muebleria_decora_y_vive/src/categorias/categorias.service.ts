@@ -52,16 +52,20 @@ export class CategoriasService {
     const categoria = await this.findOne(id);
 
     categoria.estado = false;
+    categoria.fecha_eliminacion = new Date();
 
     await this.categoriaRepository.save(categoria);
 
     return { mensaje: "Categoria desactivada correctamente" };
   }
+
   // Cambiar el estado de una categoria
   async cambiarEstado(id: number) {
     const categoria = await this.findOne(id);
 
     categoria.estado = !categoria.estado;
+
+    categoria.fecha_eliminacion = categoria.estado ? null : new Date();
 
     await this.categoriaRepository.save(categoria);
 

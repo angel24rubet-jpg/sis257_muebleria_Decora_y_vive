@@ -251,14 +251,14 @@ const eliminarProducto = async (id: number) => {
   }
 };
 
-const formatoFecha = (fecha: string) => {
+const formatoFecha = (fecha: string | null) => {
   if (!fecha) return "-";
 
   const fechaValida = new Date(fecha);
 
   if (isNaN(fechaValida.getTime())) return fecha;
 
-  return fechaValida.toLocaleDateString("es-BO");
+  return fechaValida.toLocaleString("es-BO");
 };
 
 onMounted(() => {
@@ -544,7 +544,9 @@ onMounted(() => {
               <th>Precio</th>
               <th>Categoría</th>
               <th>Estado</th>
-              <th>Registro</th>
+              <th>Fecha de creación</th>
+              <th>Fecha de modificación</th>
+              <th>Fecha de eliminación</th>
               <th class="text-center">Acciones</th>
             </tr>
           </thead>
@@ -594,6 +596,14 @@ onMounted(() => {
                 {{ formatoFecha(producto.fecha_registro) }}
               </td>
 
+              <td class="fecha-producto">
+                {{ formatoFecha(producto.fecha_modificacion) }}
+              </td>
+
+              <td class="fecha-producto">
+                {{ formatoFecha(producto.fecha_eliminacion) }}
+              </td>
+
               <td>
                 <div class="acciones-producto">
                   <button
@@ -617,7 +627,7 @@ onMounted(() => {
             </tr>
 
             <tr v-if="productosFiltrados.length === 0">
-              <td colspan="8" class="sin-resultados">
+              <td colspan="10" class="sin-resultados">
                 <i class="pi pi-search"></i>
                 <p class="mb-0">No se encontraron productos.</p>
               </td>
@@ -826,7 +836,7 @@ onMounted(() => {
 }
 
 .tabla-productos {
-  min-width: 950px;
+  min-width: 1250px;
   font-size: 11px;
 }
 

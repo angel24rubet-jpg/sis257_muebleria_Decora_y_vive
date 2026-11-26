@@ -162,14 +162,14 @@ const activarCategoria = async (id: number) => {
   }
 };
 
-const formatoFecha = (fecha: string) => {
+const formatoFecha = (fecha: string | null) => {
   if (!fecha) return "-";
 
   const fechaValida = new Date(fecha);
 
   if (isNaN(fechaValida.getTime())) return fecha;
 
-  return fechaValida.toLocaleDateString("es-BO");
+  return fechaValida.toLocaleString("es-BO");
 };
 
 onMounted(() => {
@@ -340,7 +340,9 @@ onMounted(() => {
               <th>Categoría</th>
               <th>Descripción</th>
               <th>Estado</th>
-              <th>Fecha de registro</th>
+              <th>Fecha de creación</th>
+              <th>Fecha de modificación</th>
+              <th>Fecha de eliminación</th>
               <th class="text-center">Acciones</th>
             </tr>
           </thead>
@@ -379,6 +381,14 @@ onMounted(() => {
                 {{ formatoFecha(categoria.fecha_registro) }}
               </td>
 
+              <td class="fecha-categoria">
+                {{ formatoFecha(categoria.fecha_modificacion) }}
+              </td>
+
+              <td class="fecha-categoria">
+                {{ formatoFecha(categoria.fecha_eliminacion) }}
+              </td>
+
               <td>
                 <div class="acciones-categoria">
                   <button
@@ -411,7 +421,7 @@ onMounted(() => {
             </tr>
 
             <tr v-if="categoriasFiltradas.length === 0">
-              <td colspan="6" class="sin-resultados">
+              <td colspan="8" class="sin-resultados">
                 <i class="pi pi-search"></i>
                 <p class="mb-0">No se encontraron categorías.</p>
               </td>
@@ -578,7 +588,7 @@ onMounted(() => {
 }
 
 .tabla-categorias {
-  min-width: 750px;
+  min-width: 1100px;
   font-size: 11px;
 }
 

@@ -107,6 +107,8 @@ export class ClientesService {
 
     Object.assign(cliente, updateClienteDto);
 
+    cliente.fecha_modificacion = new Date();
+
     return await this.clienteRepository.save(cliente);
   }
 
@@ -114,7 +116,11 @@ export class ClientesService {
   async remove(id: number) {
     const cliente = await this.findOne(id);
 
-    await this.clienteRepository.remove(cliente);
+    cliente.estado = false;
+    cliente.fecha_modificacion = new Date();
+    cliente.fecha_eliminacion = new Date();
+
+    await this.clienteRepository.save(cliente);
 
     return {
       mensaje: "Cliente eliminado correctamente",

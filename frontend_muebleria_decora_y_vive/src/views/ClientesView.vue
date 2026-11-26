@@ -182,14 +182,14 @@ const eliminar = async (id: number) => {
   }
 };
 
-const formatoFecha = (fecha: string) => {
+const formatoFecha = (fecha: string | null) => {
   if (!fecha) return "-";
 
   const fechaValida = new Date(fecha);
 
   if (isNaN(fechaValida.getTime())) return fecha;
 
-  return fechaValida.toLocaleDateString("es-BO");
+  return fechaValida.toLocaleString("es-BO");
 };
 
 onMounted(() => {
@@ -379,7 +379,9 @@ onMounted(() => {
               <th>Correo</th>
               <th>Dirección</th>
               <th>Estado</th>
-              <th>Registro</th>
+              <th>Fecha de creación</th>
+              <th>Fecha de modificación</th>
+              <th>Fecha de eliminación</th>
               <th class="text-center">Acciones</th>
             </tr>
           </thead>
@@ -451,6 +453,14 @@ onMounted(() => {
                 {{ formatoFecha(cliente.fecha_registro) }}
               </td>
 
+              <td class="fecha-cliente">
+                {{ formatoFecha(cliente.fecha_modificacion) }}
+              </td>
+
+              <td class="fecha-cliente">
+                {{ formatoFecha(cliente.fecha_eliminacion) }}
+              </td>
+
               <td>
                 <div
                   v-if="cliente.origen === 'PRESENCIAL'"
@@ -478,7 +488,7 @@ onMounted(() => {
             </tr>
 
             <tr v-if="clientesFiltrados.length === 0">
-              <td colspan="10" class="sin-resultados">
+              <td colspan="12" class="sin-resultados">
                 <i class="pi pi-search"></i>
                 <p class="mb-0">No se encontraron clientes.</p>
               </td>
@@ -645,7 +655,7 @@ onMounted(() => {
 }
 
 .tabla-clientes {
-  min-width: 1150px;
+  min-width: 1400px;
   font-size: 11px;
 }
 

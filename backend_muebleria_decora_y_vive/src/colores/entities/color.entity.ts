@@ -3,16 +3,17 @@ import {
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
-} from 'typeorm';
+  UpdateDateColumn,
+} from "typeorm";
 
-@Entity('colores')
+@Entity("colores")
 export class Color {
-  @PrimaryGeneratedColumn({ name: 'id_color' })
+  @PrimaryGeneratedColumn({ name: "id_color" })
   id_color: number;
 
   // Nombre del color
   @Column({
-    type: 'varchar',
+    type: "varchar",
     length: 50,
     unique: true,
     nullable: false,
@@ -21,7 +22,7 @@ export class Color {
 
   // Codigo hexadecimal del color
   @Column({
-    type: 'varchar',
+    type: "varchar",
     length: 7,
     nullable: true,
   })
@@ -29,16 +30,32 @@ export class Color {
 
   // Estado del color
   @Column({
-    type: 'boolean',
+    type: "boolean",
     default: true,
   })
   estado: boolean;
 
   // Fecha de registro
   @CreateDateColumn({
-    name: 'fecha_registro',
-    type: 'timestamp',
-    default: () => 'CURRENT_TIMESTAMP',
+    name: "fecha_registro",
+    type: "timestamp",
+    default: () => "CURRENT_TIMESTAMP",
   })
   fecha_registro: Date;
+
+  // Fecha de modificacion
+  @UpdateDateColumn({
+    name: "fecha_modificacion",
+    type: "timestamp",
+    nullable: true,
+  })
+  fecha_modificacion: Date | null;
+
+  // Fecha de eliminacion
+  @Column({
+    name: "fecha_eliminacion",
+    type: "timestamp",
+    nullable: true,
+  })
+  fecha_eliminacion: Date | null;
 }

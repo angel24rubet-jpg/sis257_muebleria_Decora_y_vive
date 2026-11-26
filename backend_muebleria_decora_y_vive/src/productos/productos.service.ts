@@ -172,6 +172,9 @@ export class ProductosService {
 
     Object.assign(producto, datosProducto);
 
+    // Registrar fecha de modificacion
+    producto.fecha_modificacion = new Date();
+
     await this.productoRepository.save(producto);
 
     if (colores !== undefined) {
@@ -194,6 +197,10 @@ export class ProductosService {
     }
 
     producto.estado = false;
+
+    // Registrar fechas de modificacion y eliminacion
+    producto.fecha_modificacion = new Date();
+    producto.fecha_eliminacion = new Date();
 
     await this.productoRepository.save(producto);
 

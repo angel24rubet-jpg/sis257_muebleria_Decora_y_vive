@@ -43,15 +43,18 @@ export class ColoresService {
     const color = await this.findOne(id);
 
     Object.assign(color, updateColorDto);
+    color.fecha_modificacion = new Date();
 
     return await this.colorRepository.save(color);
   }
 
-  // Desactivar un color (eliminación lógica)
+  // Desactivar un color (eliminacion logica)
   async remove(id: number) {
     const color = await this.findOne(id);
 
     color.estado = false;
+    color.fecha_modificacion = new Date();
+    color.fecha_eliminacion = new Date();
 
     await this.colorRepository.save(color);
 
@@ -59,11 +62,19 @@ export class ColoresService {
       mensaje: "Color desactivado correctamente",
     };
   }
+
   // Activar o desactivar un color
   async cambiarEstado(id: number) {
     const color = await this.findOne(id);
 
     color.estado = !color.estado;
+
+    if (color.estado) {
+      color.fecha_eliminacion = null;
+    } else {
+      color.fecha_modificacion = new Date();
+      color.fecha_eliminacion = new Date();
+    }
 
     await this.colorRepository.save(color);
 

@@ -63,7 +63,8 @@ export class PedidosService {
 
         const importe = precio * detalle.cantidad;
         subtotal += importe;
-
+        
+        //intruccion descuento
         productoColor.stock -= detalle.cantidad;
         await manager.save(productoColor);
 
@@ -188,6 +189,12 @@ export class PedidosService {
         throw new NotFoundException("Pedido no encontrado");
       }
 
+      if (pedido.estado_pedido === "CANCELADO") {
+        throw new BadRequestException(
+          "No se puede registrar un comprobante para un pedido cancelado",
+        );
+      }
+
       pedido.pagos = await manager.find(PagoPedido, {
         where: {
           pedido: { id_pedido: pedido.id_pedido },
@@ -250,6 +257,12 @@ export class PedidosService {
 
       if (!pago) {
         throw new NotFoundException("Pago no encontrado");
+      }
+
+      if (pago.pedido.estado_pedido === "CANCELADO") {
+        throw new BadRequestException(
+          "No se puede aprobar ni rechazar un pedido cancelado",
+        );
       }
 
       if (pago.estado_pago !== "EN_REVISION") {
