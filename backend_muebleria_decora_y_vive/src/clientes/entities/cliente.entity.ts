@@ -18,21 +18,21 @@ export class Cliente {
   @Column({ type: "varchar", length: 100, nullable: false })
   apellidos: string;
 
-  // Carnet de identidad
+  // Cedula de identidad
   @Column({ type: "varchar", length: 20, unique: true, nullable: false })
   ci: string;
 
   // Numero de telefono
-  @Column({ type: "varchar", length: 20, nullable: false })
-  telefono: string;
+  @Column({ type: "varchar", length: 20, nullable: true })
+  telefono: string | null;
 
   // Correo electronico
-  @Column({ type: "varchar", length: 120, nullable: false })
-  correo: string;
+  @Column({ type: "varchar", length: 120, nullable: true })
+  correo: string | null;
 
   // Direccion del cliente
-  @Column({ type: "varchar", length: 250, nullable: false })
-  direccion: string;
+  @Column({ type: "varchar", length: 250, nullable: true })
+  direccion: string | null;
 
   // Estado del cliente
   @Column({ type: "boolean", default: true })

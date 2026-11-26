@@ -279,7 +279,7 @@ onMounted(() => {
           </div>
 
           <div class="col-md-6">
-            <label class="form-label">Carnet de identidad</label>
+            <label class="form-label">Cédula de identidad</label>
             <input
               v-model="nuevoCliente.ci"
               type="text"
@@ -296,7 +296,6 @@ onMounted(() => {
               type="text"
               class="form-control"
               placeholder="Ingrese el teléfono"
-              required
             />
           </div>
 
@@ -307,7 +306,6 @@ onMounted(() => {
               type="email"
               class="form-control"
               placeholder="correo@ejemplo.com"
-              required
             />
           </div>
 
@@ -318,7 +316,6 @@ onMounted(() => {
               type="text"
               class="form-control"
               placeholder="Ingrese la dirección"
-              required
             />
           </div>
 
@@ -371,7 +368,6 @@ onMounted(() => {
         <table class="table tabla-clientes align-middle mb-0">
           <thead>
             <tr>
-              <th>ID</th>
               <th>Cliente</th>
               <th>Origen</th>
               <th>CI</th>
@@ -395,14 +391,6 @@ onMounted(() => {
                   : 'P-' + cliente.id_cliente
               "
             >
-              <td class="id-cliente">
-                {{
-                  cliente.origen === "VIRTUAL"
-                    ? "#U-" + cliente.id_usuario
-                    : "#C-" + cliente.id_cliente
-                }}
-              </td>
-
               <td>
                 <div class="cliente-info">
                   <span class="avatar-cliente">
@@ -488,7 +476,7 @@ onMounted(() => {
             </tr>
 
             <tr v-if="clientesFiltrados.length === 0">
-              <td colspan="12" class="sin-resultados">
+              <td colspan="11" class="sin-resultados">
                 <i class="pi pi-search"></i>
                 <p class="mb-0">No se encontraron clientes.</p>
               </td>

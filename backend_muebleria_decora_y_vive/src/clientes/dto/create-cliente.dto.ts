@@ -1,45 +1,51 @@
-
 import {
   IsString,
   IsNotEmpty,
   IsEmail,
   MaxLength,
-} from 'class-validator';
+  ValidateIf,
+} from "class-validator";
 
 export class CreateClienteDto {
   // Nombres del cliente
   @IsString()
-  @IsNotEmpty({ message: 'Los nombres son obligatorios' })
+  @IsNotEmpty({ message: "Los nombres son obligatorios" })
   @MaxLength(100)
   nombres: string;
 
   // Apellidos del cliente
   @IsString()
-  @IsNotEmpty({ message: 'Los apellidos son obligatorios' })
+  @IsNotEmpty({ message: "Los apellidos son obligatorios" })
   @MaxLength(100)
   apellidos: string;
 
-  // Carnet de identidad
+  // Cedula de identidad
   @IsString()
-  @IsNotEmpty({ message: 'El CI es obligatorio' })
+  @IsNotEmpty({ message: "El CI es obligatorio" })
   @MaxLength(20)
   ci: string;
 
   // Numero de telefono
+  @ValidateIf(
+    (_obj, value) => value !== "" && value !== null && value !== undefined,
+  )
   @IsString()
-  @IsNotEmpty({ message: 'El telefono es obligatorio' })
   @MaxLength(20)
-  telefono: string;
+  telefono?: string;
 
   // Correo electronico
-  @IsEmail({}, { message: 'El correo no es valido' })
-  @IsNotEmpty({ message: 'El correo es obligatorio' })
+  @ValidateIf(
+    (_obj, value) => value !== "" && value !== null && value !== undefined,
+  )
+  @IsEmail({}, { message: "El correo no es valido" })
   @MaxLength(120)
-  correo: string;
+  correo?: string;
 
   // Direccion del cliente
+  @ValidateIf(
+    (_obj, value) => value !== "" && value !== null && value !== undefined,
+  )
   @IsString()
-  @IsNotEmpty({ message: 'La direccion es obligatoria' })
   @MaxLength(250)
-  direccion: string;
+  direccion?: string;
 }
