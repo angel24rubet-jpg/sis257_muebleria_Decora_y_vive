@@ -4,12 +4,15 @@ import { useRouter } from "vue-router";
 import api from "@/services/api";
 import { useCarritoStore } from "@/stores/carrito";
 import { useAuthStore } from "@/stores/auth";
+import MapaEntrega from "@/components/MapaEntrega.vue";
 
 const router = useRouter();
 const carrito = useCarritoStore();
 const auth = useAuthStore();
 
 const direccion = ref("");
+const latitud = ref<number | null>(null);
+const longitud = ref<number | null>(null);
 const cargando = ref(false);
 const error = ref("");
 const pedido = ref<any>(null);
@@ -20,14 +23,29 @@ const enviandoPago = ref(false);
 const mensajePago = ref("");
 const pagoEnviado = ref(false);
 
+function actualizarUbicacion(datos: {
+  direccion: string;
+  latitud: number;
+  longitud: number;
+}) {
+  direccion.value = datos.direccion;
+  latitud.value = datos.latitud;
+  longitud.value = datos.longitud;
+  error.value = "";
+}
+
 async function finalizarCompra() {
   if (!auth.autenticado || auth.usuario?.rol !== "CLIENTE") {
     router.push("/login");
     return;
   }
 
-  if (!direccion.value.trim()) {
-    error.value = "Ingresa tu dirección de entrega.";
+  if (
+    !direccion.value.trim() ||
+    latitud.value === null ||
+    longitud.value === null
+  ) {
+    error.value = "Selecciona tu ubicación de entrega en el mapa.";
     return;
   }
 
@@ -42,6 +60,8 @@ async function finalizarCompra() {
   try {
     const datos = {
       direccion_entrega: direccion.value.trim(),
+      latitud: latitud.value,
+      longitud: longitud.value,
       detalles: carrito.productos.map((producto) => ({
         id_producto_color: producto.id_producto_color,
         cantidad: producto.cantidad,
@@ -112,23 +132,11 @@ async function enviarComprobante() {
               </div>
             </div>
 
-            <label for="direccion" class="form-label">
-              Dirección de entrega
+            <label class="form-label">
+              Selecciona tu dirección de entrega
             </label>
 
-            <textarea
-              id="direccion"
-              v-model="direccion"
-              class="form-control campo-checkout"
-              placeholder="Ingresa tu dirección completa, zona, calle y referencias..."
-              rows="4"
-              maxlength="500"
-            ></textarea>
-
-            <div class="nota-entrega">
-              <i class="pi pi-map-marker"></i>
-              <span>Verifica que tu dirección sea correcta.</span>
-            </div>
+            <MapaEntrega @ubicacion-seleccionada="actualizarUbicacion" />
           </div>
         </section>
       </div>

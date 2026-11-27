@@ -44,6 +44,23 @@ export class Pedido {
   @Column({ type: "varchar", length: 250 })
   direccion_entrega: string;
 
+  // Coordenadas de entrega
+  @Column({
+    type: "decimal",
+    precision: 10,
+    scale: 7,
+    nullable: true,
+  })
+  latitud: number | null;
+
+  @Column({
+    type: "decimal",
+    precision: 10,
+    scale: 7,
+    nullable: true,
+  })
+  longitud: number | null;
+
   // Estado del pedido
   @Column({ type: "varchar", length: 30, default: "PENDIENTE" })
   estado_pedido: string;

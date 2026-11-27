@@ -63,7 +63,7 @@ export class PedidosService {
 
         const importe = precio * detalle.cantidad;
         subtotal += importe;
-        
+
         //intruccion descuento
         productoColor.stock -= detalle.cantidad;
         await manager.save(productoColor);
@@ -83,6 +83,8 @@ export class PedidosService {
         descuento: 0,
         total: subtotal,
         direccion_entrega: dto.direccion_entrega,
+        latitud: dto.latitud ?? null,
+        longitud: dto.longitud ?? null,
         estado_pedido: "PENDIENTE",
         estado_pago: "PENDIENTE",
       });

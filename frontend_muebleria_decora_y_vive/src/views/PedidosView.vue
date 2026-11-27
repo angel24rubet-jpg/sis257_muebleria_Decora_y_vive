@@ -167,6 +167,22 @@ onMounted(cargarPedidos);
             {{ pedido.direccion_entrega }}
           </p>
 
+          <a
+            v-if="pedido.latitud != null && pedido.longitud != null"
+            :href="`https://www.openstreetmap.org/?mlat=${pedido.latitud}&mlon=${pedido.longitud}#map=18/${pedido.latitud}/${pedido.longitud}`"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-ver-ubicacion"
+          >
+            <i class="pi pi-map-marker"></i>
+            Ver ubicación
+          </a>
+
+          <span v-else class="ubicacion-no-disponible">
+            <i class="pi pi-info-circle"></i>
+            Ubicación no disponible
+          </span>
+
           <p class="total-pedido">
             Total del pedido: Bs {{ Number(pedido.total).toFixed(2) }}
           </p>
@@ -647,5 +663,30 @@ onMounted(cargarPedidos);
     text-align: left;
     margin-left: 81px;
   }
+}
+
+.btn-ver-ubicacion {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 9px 13px;
+  background: #49382e;
+  color: white;
+  text-decoration: none;
+  font-size: 10px;
+  transition: background 0.2s;
+}
+
+.btn-ver-ubicacion:hover {
+  background: #a17e55;
+  color: white;
+}
+
+.ubicacion-no-disponible {
+  display: block;
+  margin-top: 8px;
+  color: #8c8074;
+  font-size: 10px;
 }
 </style>
