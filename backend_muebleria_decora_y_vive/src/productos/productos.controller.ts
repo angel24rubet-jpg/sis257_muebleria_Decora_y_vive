@@ -8,6 +8,7 @@ import {
   Delete,
   ParseIntPipe,
   UseGuards,
+  Query,
 } from "@nestjs/common";
 
 import { ProductosService } from "./productos.service";
@@ -31,13 +32,19 @@ export class ProductosController {
     return this.productosService.create(createProductoDto);
   }
 
+  // Buscar productos por nombre
+  @Get("buscar")
+  search(@Query("termino") termino: string) {
+    return this.productosService.search(termino);
+  }
+
   // Listar productos: publico
   @Get()
   findAll() {
     return this.productosService.findAll();
   }
 
-  // Buscar producto: publico
+  // Buscar producto por ID: publico
   @Get(":id")
   findOne(@Param("id", ParseIntPipe) id: number) {
     return this.productosService.findOne(id);

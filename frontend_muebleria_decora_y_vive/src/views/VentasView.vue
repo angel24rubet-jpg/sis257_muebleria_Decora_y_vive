@@ -8,15 +8,21 @@ import {
   anularVenta,
 } from "@/services/ventaService";
 
-import { listarClientes } from "@/services/clienteService";
+import { buscarClientesPorTermino } from "@/services/clienteService";
 import { listarPedidos } from "@/services/pedidosService";
-import { listarProductos, buscarProducto } from "@/services/productoService";
+import {
+  buscarProducto,
+  buscarProductosPorTermino,
+} from "@/services/productoService";
 
 const ventas = ref<any[]>([]);
 const pedidos = ref<any[]>([]);
 const apartadoActivo = ref<"presenciales" | "virtuales">("presenciales");
-const clientes = ref<any[]>([]);
-const productos = ref<any[]>([]);
+const clientesEncontrados = ref<any[]>([]);
+const busquedaCliente = ref("");
+const clienteSeleccionado = ref<any>(null);
+const sinCliente = ref(false);
+const buscandoClientes = ref(false);
 
 const cargando = ref(false);
 const mensaje = ref("");
@@ -31,6 +37,7 @@ const pedidoSeleccionado = ref<any>(null);
 
 const idCliente = ref<number | null>(null);
 const descuento = ref(0);
+let solicitudCliente = 0;
 
 const detalles = ref<any[]>([
   {
@@ -40,6 +47,9 @@ const detalles = ref<any[]>([
     precio_unitario: 0,
     stock: 0,
     coloresDisponibles: [],
+    busquedaProducto: "",
+    productosEncontrados: [],
+    buscandoProductos: false,
   },
 ]);
 
@@ -145,38 +155,82 @@ const cargarVentas = async () => {
   }
 };
 
-const cargarClientes = async () => {
+const buscarClientes = async () => {
+  const termino = busquedaCliente.value.trim();
+  const nombreSeleccionado = clienteSeleccionado.value
+    ? `${clienteSeleccionado.value.nombres || ""} ${clienteSeleccionado.value.apellidos || ""} - CI: ${clienteSeleccionado.value.ci || ""}`
+    : "";
+
+  // Si el usuario modifica el texto, se quita la seleccion anterior
+  if (clienteSeleccionado.value && termino !== nombreSeleccionado) {
+    clienteSeleccionado.value = null;
+    idCliente.value = null;
+  }
+
+  const solicitudActual = ++solicitudCliente;
+
+  if (termino.length < 2) {
+    clientesEncontrados.value = [];
+    return;
+  }
+
   try {
-    clientes.value = await listarClientes();
+    buscandoClientes.value = true;
+    const resultados = await buscarClientesPorTermino(termino);
+
+    if (solicitudActual === solicitudCliente) {
+      clientesEncontrados.value = (resultados || [])
+        .filter((cliente: any) => cliente.estado)
+        .slice(0, 10);
+    }
   } catch (err) {
-    console.error("Error al cargar clientes:", err);
-    mensaje.value = "No se pudieron cargar los clientes.";
+    console.error("Error al buscar clientes:", err);
+    clientesEncontrados.value = [];
+  } finally {
+    if (solicitudActual === solicitudCliente) {
+      buscandoClientes.value = false;
+    }
   }
 };
 
-const cargarProductos = async () => {
-  try {
-    productos.value = await listarProductos();
-  } catch (err) {
-    console.error("Error al cargar productos:", err);
-    mensaje.value = "No se pudieron cargar los productos.";
+const seleccionarCliente = (cliente: any) => {
+  clienteSeleccionado.value = cliente;
+  idCliente.value = Number(cliente.id_cliente);
+  busquedaCliente.value = `${cliente.nombres || ""} ${cliente.apellidos || ""} - CI: ${cliente.ci || ""}`;
+  clientesEncontrados.value = [];
+  sinCliente.value = false;
+};
+
+const limpiarCliente = () => {
+  clienteSeleccionado.value = null;
+  idCliente.value = null;
+  busquedaCliente.value = "";
+  clientesEncontrados.value = [];
+};
+
+const cambiarVentaSinCliente = () => {
+  if (sinCliente.value) {
+    limpiarCliente();
   }
 };
+
+const crearDetalleVacio = () => ({
+  id_producto: null,
+  id_producto_color: null,
+  cantidad: 1,
+  precio_unitario: 0,
+  stock: 0,
+  coloresDisponibles: [],
+  busquedaProducto: "",
+  productosEncontrados: [],
+  buscandoProductos: false,
+});
 
 const limpiarFormulario = () => {
-  idCliente.value = null;
+  limpiarCliente();
+  sinCliente.value = false;
   descuento.value = 0;
-
-  detalles.value = [
-    {
-      id_producto: null,
-      id_producto_color: null,
-      cantidad: 1,
-      precio_unitario: 0,
-      stock: 0,
-      coloresDisponibles: [],
-    },
-  ];
+  detalles.value = [crearDetalleVacio()];
 };
 
 const abrirFormulario = () => {
@@ -191,19 +245,56 @@ const cancelarFormulario = () => {
   mostrarFormulario.value = false;
 };
 
-const seleccionarProducto = async (index: number) => {
+const buscarProductos = async (index: number) => {
   const item = detalles.value[index];
+  const termino = item.busquedaProducto.trim();
 
+  item.id_producto = null;
   item.id_producto_color = null;
   item.precio_unitario = 0;
   item.stock = 0;
   item.coloresDisponibles = [];
 
-  if (!item.id_producto) return;
+  if (termino.length < 2) {
+    item.productosEncontrados = [];
+    return;
+  }
+
+  item.buscandoProductos = true;
+
+  try {
+    const resultados = await buscarProductosPorTermino(termino);
+
+    // Evitar mostrar resultados de una busqueda anterior
+    if (item.busquedaProducto.trim() === termino) {
+      item.productosEncontrados = (resultados || [])
+        .filter((producto: any) => producto.estado)
+        .slice(0, 10);
+    }
+  } catch (err) {
+    console.error("Error al buscar productos:", err);
+    item.productosEncontrados = [];
+  } finally {
+    item.buscandoProductos = false;
+  }
+};
+
+const seleccionarProducto = async (
+  index: number,
+  productoSeleccionado: any,
+) => {
+  const item = detalles.value[index];
+
+  item.id_producto = Number(productoSeleccionado.id_producto);
+  item.busquedaProducto = productoSeleccionado.nombre;
+  item.productosEncontrados = [];
+  item.id_producto_color = null;
+  item.precio_unitario = 0;
+  item.stock = 0;
+  item.coloresDisponibles = [];
 
   try {
     const producto = await buscarProducto(Number(item.id_producto));
-
     item.coloresDisponibles = producto.colores || [];
     item.precio_unitario = Number(producto.precio || 0);
   } catch (err) {
@@ -228,14 +319,7 @@ const seleccionarColor = (index: number) => {
 };
 
 const agregarProducto = () => {
-  detalles.value.push({
-    id_producto: null,
-    id_producto_color: null,
-    cantidad: 1,
-    precio_unitario: 0,
-    stock: 0,
-    coloresDisponibles: [],
-  });
+  detalles.value.push(crearDetalleVacio());
 };
 
 const quitarProducto = (index: number) => {
@@ -247,11 +331,6 @@ const quitarProducto = (index: number) => {
 const registrar = async () => {
   try {
     mensaje.value = "";
-
-    if (!idCliente.value) {
-      mensaje.value = "Debe seleccionar un cliente.";
-      return;
-    }
 
     if (detalles.value.length === 0) {
       mensaje.value = "Debe agregar al menos un producto.";
@@ -281,14 +360,17 @@ const registrar = async () => {
       return;
     }
 
-    const venta = {
-      id_cliente: Number(idCliente.value),
+    const venta: any = {
       descuento: Number(descuento.value),
       detalles: detalles.value.map((item) => ({
         id_producto_color: Number(item.id_producto_color),
         cantidad: Number(item.cantidad),
       })),
     };
+
+    if (idCliente.value !== null) {
+      venta.id_cliente = Number(idCliente.value);
+    }
 
     await registrarVenta(venta);
 
@@ -297,7 +379,7 @@ const registrar = async () => {
     limpiarFormulario();
     mostrarFormulario.value = false;
 
-    await Promise.all([cargarVentas(), cargarPedidos(), cargarProductos()]);
+    await Promise.all([cargarVentas(), cargarPedidos()]);
   } catch (err: any) {
     console.error("Error al registrar venta:", err);
 
@@ -340,7 +422,6 @@ const anular = async (id: number) => {
     mensaje.value = "Venta anulada correctamente.";
 
     await cargarVentas();
-    await cargarProductos();
   } catch (err: any) {
     console.error("Error al anular venta:", err);
 
@@ -364,12 +445,7 @@ const formatoDinero = (valor: any) => {
 };
 
 onMounted(async () => {
-  await Promise.all([
-    cargarVentas(),
-    cargarPedidos(),
-    cargarClientes(),
-    cargarProductos(),
-  ]);
+  await Promise.all([cargarVentas(), cargarPedidos()]);
 });
 </script>
 
@@ -431,19 +507,84 @@ onMounted(async () => {
 
       <!-- CLIENTE -->
       <div class="mb-4">
-        <label class="form-label">Seleccionar cliente</label>
+        <label class="form-label">Cliente (opcional)</label>
 
-        <select v-model="idCliente" class="form-select" required>
-          <option :value="null">Seleccione un cliente</option>
+        <div class="form-check mb-2">
+          <input
+            id="ventaSinCliente"
+            v-model="sinCliente"
+            class="form-check-input"
+            type="checkbox"
+            @change="cambiarVentaSinCliente"
+          />
+          <label class="form-check-label texto-ayuda" for="ventaSinCliente">
+            Venta sin cliente registrado
+          </label>
+        </div>
 
-          <option
-            v-for="cliente in clientes.filter((c) => c.estado)"
-            :key="cliente.id_cliente"
-            :value="cliente.id_cliente"
+        <div class="buscador-seleccion">
+          <div class="d-flex gap-2">
+            <input
+              v-model="busquedaCliente"
+              type="text"
+              class="form-control"
+              placeholder="Buscar cliente por CI, nombre o apellido..."
+              :disabled="sinCliente"
+              @input="buscarClientes"
+              autocomplete="off"
+            />
+            <button
+              v-if="clienteSeleccionado"
+              type="button"
+              class="btn-limpiar-busqueda"
+              title="Quitar cliente seleccionado"
+              @click="limpiarCliente"
+            >
+              <i class="pi pi-times"></i>
+            </button>
+          </div>
+
+          <small
+            v-if="
+              !sinCliente &&
+              busquedaCliente.trim().length < 2 &&
+              !clienteSeleccionado
+            "
+            class="texto-ayuda"
           >
-            {{ cliente.nombres }} {{ cliente.apellidos }} - CI: {{ cliente.ci }}
-          </option>
-        </select>
+            Escribe al menos 2 caracteres para buscar.
+          </small>
+          <small v-if="buscandoClientes" class="texto-ayuda"
+            >Buscando clientes...</small
+          >
+
+          <div
+            v-if="clientesEncontrados.length && !sinCliente"
+            class="resultados-busqueda"
+          >
+            <button
+              v-for="cliente in clientesEncontrados"
+              :key="cliente.id_cliente"
+              type="button"
+              class="resultado-busqueda"
+              @click="seleccionarCliente(cliente)"
+            >
+              <strong>{{ cliente.nombres }} {{ cliente.apellidos }}</strong>
+              <small>CI: {{ cliente.ci || "No registrado" }}</small>
+            </button>
+          </div>
+          <small
+            v-else-if="
+              !sinCliente &&
+              busquedaCliente.trim().length >= 2 &&
+              !buscandoClientes &&
+              !clienteSeleccionado
+            "
+            class="texto-ayuda"
+          >
+            No se encontraron clientes coincidentes.
+          </small>
+        </div>
       </div>
 
       <!-- PRODUCTOS -->
@@ -488,21 +629,56 @@ onMounted(async () => {
           <div class="col-md-4">
             <label class="form-label">Producto</label>
 
-            <select
-              v-model="item.id_producto"
-              class="form-select"
-              @change="seleccionarProducto(index)"
-            >
-              <option :value="null">Seleccione producto</option>
+            <div class="buscador-seleccion">
+              <input
+                v-model="item.busquedaProducto"
+                type="text"
+                class="form-control"
+                placeholder="Buscar producto por nombre..."
+                autocomplete="off"
+                @input="buscarProductos(index)"
+              />
 
-              <option
-                v-for="producto in productos.filter((p) => p.estado)"
-                :key="producto.id_producto"
-                :value="producto.id_producto"
+              <small
+                v-if="
+                  item.busquedaProducto.trim().length < 2 && !item.id_producto
+                "
+                class="texto-ayuda"
               >
-                {{ producto.nombre }}
-              </option>
-            </select>
+                Escribe al menos 2 caracteres.
+              </small>
+              <small v-if="item.buscandoProductos" class="texto-ayuda"
+                >Buscando productos...</small
+              >
+
+              <div
+                v-if="item.productosEncontrados.length"
+                class="resultados-busqueda"
+              >
+                <button
+                  v-for="producto in item.productosEncontrados"
+                  :key="producto.id_producto"
+                  type="button"
+                  class="resultado-busqueda"
+                  @click="seleccionarProducto(index, producto)"
+                >
+                  <strong>{{ producto.nombre }}</strong>
+                  <small
+                    >Precio: Bs. {{ formatoDinero(producto.precio) }}</small
+                  >
+                </button>
+              </div>
+              <small
+                v-else-if="
+                  item.busquedaProducto.trim().length >= 2 &&
+                  !item.buscandoProductos &&
+                  !item.id_producto
+                "
+                class="texto-ayuda"
+              >
+                No se encontraron productos coincidentes.
+              </small>
+            </div>
           </div>
 
           <div class="col-md-3">
@@ -1556,6 +1732,59 @@ onMounted(async () => {
 .estado-pagado {
   background: #eaf3e9;
   color: #47744b;
+}
+
+.buscador-seleccion {
+  position: relative;
+}
+
+.resultados-busqueda {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid #e4d9cd;
+  border-radius: 6px;
+  background: #fffdfa;
+  box-shadow: 0 5px 14px rgba(70, 48, 32, 0.12);
+}
+
+.resultado-busqueda {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 9px 11px;
+  border: 0;
+  border-bottom: 1px solid #f0e9e1;
+  background: transparent;
+  color: #493326;
+  text-align: left;
+  font-size: 12px;
+}
+
+.resultado-busqueda:last-child {
+  border-bottom: 0;
+}
+
+.resultado-busqueda:hover {
+  background: #f6f0e8;
+}
+
+.resultado-busqueda small {
+  margin-top: 3px;
+  color: #8b7b70;
+  font-size: 10px;
+}
+
+.btn-limpiar-busqueda {
+  min-width: 36px;
+  border: 1px solid #e4d9cd;
+  border-radius: 5px;
+  background: white;
+  color: #806044;
 }
 
 @media (max-width: 768px) {

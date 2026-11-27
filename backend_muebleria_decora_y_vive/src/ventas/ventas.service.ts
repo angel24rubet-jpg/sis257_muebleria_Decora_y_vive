@@ -19,35 +19,40 @@ import { UpdateVentaDto } from "./dto/update-venta.dto";
 @Injectable()
 export class VentasService {
   constructor(
-    // Conexion con la tabla ventas
     @InjectRepository(Venta)
     private readonly ventaRepository: Repository<Venta>,
 
-    // Conexion con la tabla clientes
     @InjectRepository(Cliente)
     private readonly clienteRepository: Repository<Cliente>,
 
-    // Conexion con la tabla detalle_ventas
     @InjectRepository(DetalleVenta)
     private readonly detalleVentaRepository: Repository<DetalleVenta>,
 
-    // Conexion con la tabla producto_colores
     @InjectRepository(ProductoColor)
     private readonly productoColorRepository: Repository<ProductoColor>,
 
-    // Conexion para realizar transacciones
     private readonly dataSource: DataSource,
   ) {}
 
   // Registrar una venta
   async create(createVentaDto: CreateVentaDto) {
     return await this.dataSource.transaction(async (manager) => {
-      const cliente = await manager.findOneBy(Cliente, {
-        id_cliente: createVentaDto.id_cliente,
-      });
+      // Verificar el cliente solamente si fue seleccionado
+      let cliente: Cliente | null = null;
 
-      if (!cliente || !cliente.estado) {
-        throw new BadRequestException("El cliente no existe o esta inactivo");
+      if (
+        createVentaDto.id_cliente !== undefined &&
+        createVentaDto.id_cliente !== null
+      ) {
+        const clienteEncontrado = await manager.findOneBy(Cliente, {
+          id_cliente: createVentaDto.id_cliente,
+        });
+
+        if (!clienteEncontrado || !clienteEncontrado.estado) {
+          throw new BadRequestException("El cliente no existe o esta inactivo");
+        }
+
+        cliente = clienteEncontrado;
       }
 
       const descuento = Math.round(Number(createVentaDto.descuento ?? 0) * 100);
@@ -55,7 +60,7 @@ export class VentasService {
       let subtotal = 0;
       const detallesPreparados = [];
 
-      // Verificar que no existan productos y colores repetidos
+      // Verificar productos y colores repetidos
       const idsProductoColor = createVentaDto.detalles.map(
         (detalle) => detalle.id_producto_color,
       );
@@ -126,7 +131,7 @@ export class VentasService {
 
       // Guardar los datos generales de la venta
       const venta = manager.create(Venta, {
-        cliente,
+        cliente: cliente,
         numero_comprobante: numeroComprobante,
         subtotal: (subtotal / 100).toFixed(2),
         descuento: (descuento / 100).toFixed(2),

@@ -6,16 +6,17 @@ import {
   IsOptional,
   IsNumber,
   Min,
-} from 'class-validator';
+} from "class-validator";
 
-import { Type } from 'class-transformer';
-import { DetalleVentaDto } from './detalle-venta.dto';
+import { Type } from "class-transformer";
+import { DetalleVentaDto } from "./detalle-venta.dto";
 
 export class CreateVentaDto {
-  // Identificador del cliente
+  // Identificador del cliente (opcional)
+  @IsOptional()
   @IsInt()
   @Min(1)
-  id_cliente: number;
+  id_cliente?: number | null;
 
   // Descuento de la venta
   @IsOptional()
@@ -26,7 +27,7 @@ export class CreateVentaDto {
   // Productos incluidos en la venta
   @IsArray()
   @ArrayMinSize(1, {
-    message: 'La venta debe tener al menos un producto',
+    message: "La venta debe tener al menos un producto",
   })
   @ValidateNested({ each: true })
   @Type(() => DetalleVentaDto)

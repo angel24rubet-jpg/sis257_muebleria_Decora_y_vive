@@ -4,7 +4,7 @@ import {
   BadRequestException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { Repository, ILike } from "typeorm";
 
 import { Producto } from "./entities/producto.entity";
 import { Categoria } from "../categorias/entities/categoria.entity";
@@ -150,6 +150,47 @@ export class ProductosService {
       ...producto,
       colores,
     };
+  }
+
+  // Buscar productos por nombre
+  async search(termino: string) {
+    const texto = termino?.trim();
+
+    if (!texto || texto.length < 2) {
+      return [];
+    }
+
+    const productos = await this.productoRepository.find({
+      where: {
+        nombre: ILike(`%${texto}%`),
+        estado: true,
+      },
+      relations: {
+        categoria: true,
+      },
+      order: {
+        nombre: "ASC",
+      },
+      take: 10,
+    });
+
+    return Promise.all(
+      productos.map(async (producto) => {
+        const colores = await this.productoColorRepository.find({
+          where: {
+            producto: { id_producto: producto.id_producto },
+          },
+          relations: {
+            color: true,
+          },
+        });
+
+        return {
+          ...producto,
+          colores,
+        };
+      }),
+    );
   }
 
   // Actualizar un producto

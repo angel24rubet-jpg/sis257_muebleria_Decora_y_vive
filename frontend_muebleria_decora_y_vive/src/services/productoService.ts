@@ -6,6 +6,14 @@ export const listarProductos = async () => {
   return respuesta.data;
 };
 
+// Buscar productos por nombre
+export const buscarProductosPorTermino = async (termino: string) => {
+  const respuesta = await api.get("/productos/buscar", {
+    params: { termino },
+  });
+  return respuesta.data;
+};
+
 // Buscar un producto por ID
 export const buscarProducto = async (id: number) => {
   const respuesta = await api.get(`/productos/${id}`);
