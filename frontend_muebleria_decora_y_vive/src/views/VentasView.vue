@@ -27,6 +27,7 @@ const buscandoClientes = ref(false);
 const cargando = ref(false);
 const mensaje = ref("");
 const error = ref("");
+const mensajeFormulario = ref("");
 const busqueda = ref("");
 
 const mostrarFormulario = ref(false);
@@ -236,6 +237,7 @@ const limpiarFormulario = () => {
 const abrirFormulario = () => {
   limpiarFormulario();
   mensaje.value = "";
+  mensajeFormulario.value = "";
   mostrarFormulario.value = true;
   mostrarDetalle.value = false;
 };
@@ -333,7 +335,7 @@ const registrar = async () => {
     mensaje.value = "";
 
     if (detalles.value.length === 0) {
-      mensaje.value = "Debe agregar al menos un producto.";
+      mensajeFormulario.value = "Debe agregar al menos un producto.";
       return;
     }
 
@@ -343,12 +345,13 @@ const registrar = async () => {
           !item.id_producto_color || !item.cantidad || item.cantidad < 1,
       )
     ) {
-      mensaje.value = "Complete correctamente los productos y cantidades.";
+      mensajeFormulario.value =
+        "Complete correctamente los productos y cantidades.";
       return;
     }
 
     if (detalles.value.some((item) => item.cantidad > item.stock)) {
-      mensaje.value = "La cantidad supera el stock disponible.";
+      mensajeFormulario.value = "La cantidad supera el stock disponible.";
       return;
     }
 
@@ -356,7 +359,7 @@ const registrar = async () => {
       Number(descuento.value) < 0 ||
       Number(descuento.value) > subtotal.value
     ) {
-      mensaje.value = "El descuento no puede superar el subtotal.";
+      mensajeFormulario.value = "El descuento no puede superar el subtotal.";
       return;
     }
 
@@ -374,7 +377,8 @@ const registrar = async () => {
 
     await registrarVenta(venta);
 
-    mensaje.value = "Venta registrada correctamente.";
+    mensaje.value = "¡Venta registrada correctamente!";
+    mensajeFormulario.value = "";
 
     limpiarFormulario();
     mostrarFormulario.value = false;
@@ -474,7 +478,13 @@ onMounted(async () => {
     </div>
 
     <!-- MENSAJES -->
-    <div v-if="mensaje" class="alert alert-info mensaje-admin">
+    <div
+      v-if="mensaje"
+      class="alert mensaje-admin"
+      :class="
+        mensaje.includes('correctamente') ? 'alert-success' : 'alert-info'
+      "
+    >
       {{ mensaje }}
       <button
         type="button"
@@ -712,7 +722,23 @@ onMounted(async () => {
               min="1"
               :max="item.stock || undefined"
               class="form-control"
+              :class="{
+                'campo-stock-error':
+                  item.id_producto_color &&
+                  Number(item.cantidad) > Number(item.stock),
+              }"
             />
+
+            <small
+              v-if="
+                item.id_producto_color &&
+                Number(item.cantidad) > Number(item.stock)
+              "
+              class="mensaje-stock-error"
+            >
+              <i class="pi pi-exclamation-circle"></i>
+              Solo hay {{ item.stock }} unidades disponibles.
+            </small>
           </div>
 
           <div class="col-md-3">
@@ -729,7 +755,13 @@ onMounted(async () => {
         <div
           class="resumen-producto d-flex flex-wrap justify-content-between gap-2 mt-3"
         >
-          <span>
+          <span
+            :class="{
+              'texto-stock-error':
+                item.id_producto_color &&
+                Number(item.cantidad) > Number(item.stock),
+            }"
+          >
             <i class="pi pi-box me-1"></i>
             Stock disponible: <strong>{{ item.stock }}</strong>
           </span>
@@ -803,6 +835,35 @@ onMounted(async () => {
           <i class="pi pi-check me-2"></i>
           Guardar venta
         </button>
+      </div>
+
+      <!-- MENSAJE DEL FORMULARIO -->
+      <div
+        v-if="mensajeFormulario"
+        class="alert mt-3 mensaje-formulario"
+        :class="
+          mensajeFormulario.includes('correctamente')
+            ? 'alert-success'
+            : 'alert-danger'
+        "
+        role="alert"
+      >
+        <i
+          :class="
+            mensajeFormulario.includes('correctamente')
+              ? 'pi pi-check-circle'
+              : 'pi pi-exclamation-triangle'
+          "
+          class="me-2"
+        ></i>
+
+        {{ mensajeFormulario }}
+
+        <button
+          type="button"
+          class="btn-close float-end"
+          @click="mensajeFormulario = ''"
+        ></button>
       </div>
     </section>
 
@@ -1808,5 +1869,33 @@ onMounted(async () => {
   .producto-venta {
     padding: 11px;
   }
+}
+
+.campo-stock-error {
+  border-color: #dc3545 !important;
+  background-color: #fff5f5;
+}
+
+.campo-stock-error:focus {
+  border-color: #dc3545 !important;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.12) !important;
+}
+
+.mensaje-stock-error {
+  display: block;
+  margin-top: 5px;
+  color: #dc3545;
+  font-size: 11px;
+}
+
+.texto-stock-error {
+  color: #dc3545 !important;
+}
+
+.mensaje-formulario {
+  font-size: 12px;
+  padding: 12px 15px;
+  border-radius: 6px;
+  font-weight: 500;
 }
 </style>
