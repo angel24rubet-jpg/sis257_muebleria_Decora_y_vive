@@ -1,0 +1,56 @@
+services:
+  db-decora-y-vive:
+    image: postgres:latest
+    container_name: db-decora-y-vive
+    restart: always
+    ports:
+      - "5434:5432"
+    networks:
+      - net-decora-y-vive
+    environment:
+      POSTGRES_DB: sis257_muebleria_decora_y_vive
+      POSTGRES_USER: decora_y_vive
+      POSTGRES_PASSWORD: "123456"
+    volumes:
+      - ./pgdata:/var/lib/postgresql
+
+  backend-decora-y-vive:
+    depends_on:
+      - db-decora-y-vive
+    image: be-decora-y-vive
+    container_name: api-decora-y-vive
+    restart: unless-stopped
+    build:
+      context: ./backend_muebleria_decora_y_vive
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    networks:
+      - net-decora-y-vive
+    environment:
+      PORT: 3000
+      DB_HOST: db-decora-y-vive
+      DB_PORT: 5432
+      DB_USERNAME: decora_y_vive
+      DB_PASSWORD: "123456"
+      DB_NAME: sis257_muebleria_decora_y_vive
+      JWT_SECRET: ${JWT_SECRET}
+
+  frontend-decora-y-vive:
+    depends_on:
+      - backend-decora-y-vive
+    image: fe-decora-y-vive
+    container_name: app-decora-y-vive
+    restart: unless-stopped
+    build:
+      context: ./frontend_muebleria_decora_y_vive
+      dockerfile: Dockerfile
+    ports:
+      - "85:85"
+    networks:
+      - net-decora-y-vive
+
+networks:
+  net-decora-y-vive:
+    name: net-decora-y-vive
+    driver: bridge
