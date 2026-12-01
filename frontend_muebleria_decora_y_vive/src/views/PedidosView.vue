@@ -5,6 +5,7 @@ import {
   verificarPago,
   actualizarEstadoPedido,
   cancelarPedido,
+  continuarPedido,
 } from "@/services/pedidosService";
 
 const pedidos = ref<any[]>([]);
@@ -76,6 +77,24 @@ async function cancelarPedidoAdmin(id: number) {
     mensaje.value = "Pedido cancelado y stock devuelto correctamente.";
   } catch (e: any) {
     error.value = e.response?.data?.message || "No se pudo cancelar el pedido.";
+  }
+}
+
+async function continuarPedidoAdmin(id: number) {
+  const confirmar = window.confirm(
+    "¿Confirmas que se solucionó el inconveniente del pago y deseas continuar con este pedido?",
+  );
+
+  if (!confirmar) return;
+
+  try {
+    await continuarPedido(id);
+    await cargarPedidos();
+
+    mensaje.value = "Pedido reactivado y confirmado correctamente.";
+  } catch (e: any) {
+    error.value =
+      e.response?.data?.message || "No se pudo continuar el pedido.";
   }
 }
 
@@ -275,6 +294,24 @@ onMounted(cargarPedidos);
                 @click="revisarPago(pago.id_pago_pedido, 'RECHAZADO')"
               >
                 <i class="pi pi-times"></i> Rechazar
+              </button>
+            </div>
+
+            <!-- Continuar pedido rechazado -->
+            <div
+              v-if="
+                pago.estado_pago === 'RECHAZADO' &&
+                pedido.estado_pago === 'RECHAZADO' &&
+                pedido.estado_pedido === 'PENDIENTE'
+              "
+              class="acciones"
+            >
+              <button
+                class="btn-continuar-pedido"
+                @click="continuarPedidoAdmin(pedido.id_pedido)"
+              >
+                <i class="pi pi-check-circle"></i>
+                Continuar con el pedido
               </button>
             </div>
           </div>
@@ -688,5 +725,20 @@ onMounted(cargarPedidos);
   margin-top: 8px;
   color: #8c8074;
   font-size: 10px;
+}
+
+.btn-continuar-pedido {
+  background: #496b4e;
+  color: white;
+  border: 0;
+  padding: 10px 16px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-continuar-pedido:hover {
+  background: #36543a;
 }
 </style>

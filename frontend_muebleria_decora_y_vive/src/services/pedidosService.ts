@@ -21,6 +21,11 @@ export const verificarPago = async (
   return respuesta.data;
 };
 
+export const continuarPedido = async (id: number) => {
+  const respuesta = await api.patch(`/pedidos/${id}/continuar`);
+  return respuesta.data;
+};
+
 export const actualizarEstadoPedido = async (
   id: number,
   estado_pedido: string,

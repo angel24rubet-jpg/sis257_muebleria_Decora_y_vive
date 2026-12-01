@@ -111,7 +111,7 @@ async function registrar() {
                 <input
                   v-model="formulario.ci"
                   type="text"
-                  placeholder="Carnet de identidad"
+                  placeholder="Cedula de identidad"
                   maxlength="20"
                   required
                 />

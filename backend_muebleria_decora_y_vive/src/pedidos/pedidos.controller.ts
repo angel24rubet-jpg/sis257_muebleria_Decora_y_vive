@@ -83,6 +83,15 @@ export class PedidosController {
     return this.pedidosService.verificarPago(id, dto);
   }
 
+
+  // Continuar pedido rechazado: solo administrador
+  @Patch(":id/continuar")
+  @Roles("ADMINISTRADOR")
+  continuarPedido(@Param("id", ParseIntPipe) id: number) {
+    return this.pedidosService.continuarPedido(id);
+  }
+
+
   // Cancelar pedido: cliente propietario o administrador
   @Patch(":id/cancelar")
   cancelarPedido(

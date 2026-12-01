@@ -298,6 +298,59 @@ export class PedidosService {
     });
   }
 
+  async continuarPedido(id_pedido: number) {
+    return this.dataSource.transaction(async (manager) => {
+      const pedido = await manager.findOne(Pedido, {
+        where: { id_pedido },
+        relations: {
+          pagos: true,
+        },
+        lock: { mode: "pessimistic_write" },
+      });
+
+      if (!pedido) {
+        throw new NotFoundException("Pedido no encontrado");
+      }
+
+      if (
+        pedido.estado_pedido === "CANCELADO" ||
+        pedido.estado_pedido === "ENTREGADO"
+      ) {
+        throw new BadRequestException(
+          "No se puede continuar un pedido cancelado o entregado",
+        );
+      }
+
+      if (pedido.estado_pago !== "RECHAZADO") {
+        throw new BadRequestException("El pedido no tiene un pago rechazado");
+      }
+
+      const pagoRechazado = pedido.pagos.find(
+        (pago) => pago.estado_pago === "RECHAZADO",
+      );
+
+      if (!pagoRechazado) {
+        throw new BadRequestException(
+          "No se encontró un registro de pago rechazado",
+        );
+      }
+
+      pagoRechazado.estado_pago = "PAGADO";
+      pagoRechazado.observacion = "";
+
+      pedido.estado_pago = "PAGADO";
+      pedido.estado_pedido = "CONFIRMADO";
+
+      await manager.save(PagoPedido, pagoRechazado);
+      await manager.save(Pedido, pedido);
+
+      return {
+        mensaje: "Pedido reactivado y confirmado correctamente",
+        pedido,
+      };
+    });
+  }
+
   async cancelarPedido(
     id_pedido: number,
     id_usuario: number,
